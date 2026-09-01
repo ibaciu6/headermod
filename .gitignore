@@ -4,3 +4,4 @@ dist/
 *.log
 *.har
 .edge-credentials.env
+CLAUDE.md
