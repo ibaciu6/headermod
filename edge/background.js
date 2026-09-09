@@ -422,6 +422,11 @@ browser.tabs.onRemoved.addListener((tabId) => {
       setLocalStorage({tabUrls});
     }
   });
+  // If the closed tab was locked, clear the lock instead of leaving HeaderMod
+  // silently stuck pointing at a tab ID that no longer exists.
+  if (currentConfig.lockedTabId === tabId) {
+    saveConfig({lockedTabId: null});
+  }
 });
 
 browser.windows.onFocusChanged.addListener((windowId) => {

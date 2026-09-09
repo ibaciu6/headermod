@@ -1,6 +1,6 @@
 {
   "name": "HeaderMod",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "manifest_version": 3,
   "description": "Modify request and response headers per profile, with URL and resource filters, tab lock, pause, and cloud backup.",
   "background": {
