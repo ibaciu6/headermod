@@ -4,4 +4,10 @@ dist/
 *.log
 *.har
 .edge-credentials.env
+.secrets.env
+*.secrets.env
+.env
+.env.*
+!*.env.example
+*service-account*.json
 CLAUDE.md
