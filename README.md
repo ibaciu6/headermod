@@ -41,9 +41,9 @@ All other runtime files (`background.js`, popup, scripts, styles, images) are id
 ## Build the store packages
 
 ```bash
-cd chrome  && zip -r -X ../dist/headermod-1.0.0-chrome.zip  . -x '.*'
-cd edge    && zip -r -X ../dist/headermod-1.0.0-edge.zip    . -x '.*'
-cd firefox && zip -r -X ../dist/headermod-1.0.0-firefox.zip . -x '.*'
+cd chrome  && zip -r -X ../dist/headermod-1.0.2-chrome.zip  . -x '.*'
+cd edge    && zip -r -X ../dist/headermod-1.0.2-edge.zip    . -x '.*'
+cd firefox && zip -r -X ../dist/headermod-1.0.2-firefox.zip . -x '.*'
 ```
 
 ## Load unpacked for testing
@@ -51,6 +51,21 @@ cd firefox && zip -r -X ../dist/headermod-1.0.0-firefox.zip . -x '.*'
 - **Chrome:** `chrome://extensions` → Developer mode → Load unpacked → select `chrome/`.
 - **Edge:** `edge://extensions` → Developer mode → Load unpacked → select `edge/`.
 - **Firefox:** `about:debugging` → This Firefox → Load Temporary Add-on → select `firefox/manifest.json`.
+
+## Development
+
+`chrome/` and `edge/` must stay byte-for-byte identical, and `firefox/` may differ
+only in `manifest.json`. Verify before packaging:
+
+```bash
+node scripts/check.mjs
+```
+
+The checker validates manifest/version/permission parity across the three builds,
+shared-file sync, icon presence, and JavaScript syntax. Bump `version` in all
+three manifests together and add a `CHANGELOG.md` entry per release. Store
+submission uses `publish-chrome.sh` / `publish-edge.sh` / `publish-firefox.sh`;
+their credentials live outside the repo and are never committed.
 
 ## Privacy
 
