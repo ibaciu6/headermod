@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Hardened `publish-chrome.sh` (Chrome Web Store API V2): true `--dry-run`
+  (checks + package + `fetchStatus`, no upload) and `--status` modes,
+  environment-first configuration for CI (pre-minted
+  `CHROME_WEBSTORE_ACCESS_TOKEN` via Workload Identity Federation, no secrets
+  file or gcloud needed), deterministic packaging with zip verification,
+  guards against re-submitting the live version or overwriting a pending
+  submission, async-upload polling, and `blockOnWarnings` submission.
+  Added `PUBLISHING.md` and hermetic stub tests
+  (`scripts/test-publish-chrome.sh`). No extension code changes.
+
 ## 1.0.2 — 2026-12-20
 
 - Added `homepage_url` to all three manifests.

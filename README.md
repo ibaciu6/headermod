@@ -65,7 +65,10 @@ The checker validates manifest/version/permission parity across the three builds
 shared-file sync, icon presence, and JavaScript syntax. Bump `version` in all
 three manifests together and add a `CHANGELOG.md` entry per release. Store
 submission uses `publish-chrome.sh` / `publish-edge.sh` / `publish-firefox.sh`;
-their credentials live outside the repo and are never committed.
+their credentials live outside the repo and are never committed. See
+[PUBLISHING.md](PUBLISHING.md) for the Chrome Web Store flow
+(`--dry-run` / `--status` / upload / `--publish`), configuration variables,
+and the optional GitHub Actions setup.
 
 ## Privacy
 
