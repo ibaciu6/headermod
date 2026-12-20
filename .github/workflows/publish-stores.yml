@@ -1,0 +1,67 @@
+name: Publish to stores
+# Tag v* or manual. Chrome: keyless WIF (preferred over SA key secret).
+# Firefox/Edge: GitHub secrets. IDs are repo variables (not secrets).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      stores:
+        description: "Comma list: chrome,firefox,edge"
+        default: "chrome,firefox,edge"
+permissions:
+  contents: read
+concurrency:
+  group: publish-stores
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: store-publish
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      STORES: ${{ inputs.stores || 'chrome,firefox,edge' }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check, test, build, verify tag
+        run: |
+          node scripts/check.mjs && bash scripts/test-publish-chrome.sh
+          VERSION=$(python3 -c "import json;print(json.load(open('chrome/manifest.json'))['version'])")
+          mkdir -p dist
+          for b in chrome firefox edge; do (cd $b && zip -r -X ../dist/headermod-$VERSION-$b.zip . -x '.*' >/dev/null); done
+          VERSION=$(python3 -c "import json;print(json.load(open('chrome/manifest.json'))['version'])")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v$VERSION" ] || { echo "tag != v$VERSION"; exit 1; }; fi
+      - name: Chrome auth (WIF, short-lived)
+        if: contains(env.STORES, 'chrome')
+        id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          access_token_lifetime: 1800s
+      - name: Publish Chrome
+        if: contains(env.STORES, 'chrome')
+        env:
+          CHROME_WEBSTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          CHROME_WEBSTORE_PUBLISHER_ID: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID }}
+          CHROME_WEBSTORE_ITEM_HEADERMOD: ${{ vars.CHROME_WEBSTORE_ITEM_HEADERMOD }}
+        run: bash publish-chrome.sh --publish
+      - name: Publish Firefox
+        if: contains(env.STORES, 'firefox')
+        env:
+          MOZILLA_JWT_ISSUER: ${{ secrets.MOZILLA_JWT_ISSUER }}
+          MOZILLA_JWT_SECRET: ${{ secrets.MOZILLA_JWT_SECRET }}
+          AMO_SLUG: ${{ vars.AMO_SLUG_HEADERMOD }}
+        run: bash publish-firefox.sh "$AMO_SLUG" "dist/headermod-$VERSION-firefox.zip" "$VERSION"
+      - name: Publish Edge
+        if: contains(env.STORES, 'edge')
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID_HEADERMOD }}
+        run: bash publish-edge.sh "$EDGE_PRODUCT_ID" "dist/headermod-$VERSION-edge.zip" "$VERSION"

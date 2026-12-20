@@ -17,9 +17,17 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CREDS_FILE="$SCRIPT_DIR/../.secrets.env"
 
-[ -f "$CREDS_FILE" ] || { echo "Missing $CREDS_FILE" >&2; exit 1; }
-# shellcheck disable=SC1090
-source "$CREDS_FILE"
+# Env first (CI/GitHub secrets); local file only fills unset vars.
+if [ -f "$CREDS_FILE" ]; then
+  _keep_issuer="${MOZILLA_JWT_ISSUER:-}"; _keep_secret="${MOZILLA_JWT_SECRET:-}"
+  _keep_client="${EDGE_CLIENT_ID:-}"; _keep_key="${EDGE_API_KEY:-}"
+  # shellcheck disable=SC1090
+  source "$CREDS_FILE"
+  [ -n "$_keep_issuer" ] && MOZILLA_JWT_ISSUER="$_keep_issuer"
+  [ -n "$_keep_secret" ] && MOZILLA_JWT_SECRET="$_keep_secret"
+  [ -n "$_keep_client" ] && EDGE_CLIENT_ID="$_keep_client"
+  [ -n "$_keep_key" ] && EDGE_API_KEY="$_keep_key"
+fi
 
 PRODUCT_ID="${1:?Usage: $0 <product-id> <package.zip> [notes]}"
 PACKAGE="${2:?Usage: $0 <product-id> <package.zip> [notes]}"
