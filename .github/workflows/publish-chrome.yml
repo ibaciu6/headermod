@@ -1,0 +1,92 @@
+# Manual Chrome Web Store publish for HeaderMod (API V2, service account).
+#
+# Auth is keyless: GitHub OIDC -> Workload Identity Federation -> impersonate
+# the service account already linked to the Chrome Web Store publisher, mint
+# a short-lived chromewebstore-scoped access token, hand it to
+# publish-chrome.sh. No stored key, no OAuth refresh token, no secrets file.
+#
+# Required repository variables (Settings -> Secrets and variables -> Actions
+# -> Variables; these are identifiers, not secrets):
+#   CHROME_WEBSTORE_PUBLISHER_ID    publisher UUID
+#   CHROME_WEBSTORE_ITEM_HEADERMOD  HeaderMod item ID (not Dynamics)
+#   CHROME_SERVICE_ACCOUNT          service-account email linked to publisher
+#   GCP_WORKLOAD_IDENTITY_PROVIDER  projects/<number>/locations/global/
+#                                   workloadIdentityPools/<pool>/providers/<provider>
+# The WIF provider must be restricted to this repository, and its principal
+# granted roles/iam.workloadIdentityUser on CHROME_SERVICE_ACCOUNT.
+# See PUBLISHING.md. Until WIF exists this fails at the auth step, before
+# touching the store; local publishing keeps working either way.
+#
+# The job sits behind the "chrome-web-store" GitHub Environment: add a
+# required-reviewer rule there to gate every run (including dry-run), or
+# remove the environment line if the manual dispatch itself is gate enough.
+
+name: Publish to Chrome Web Store
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run = checks+package+status only; upload = draft only; publish = submit for review"
+        type: choice
+        options:
+          - dry-run
+          - upload
+          - publish
+        default: dry-run
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: chrome-web-store-headermod
+  cancel-in-progress: false
+
+jobs:
+  publish-chrome:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+
+      - name: Validate builds and publish script
+        run: |
+          node scripts/check.mjs
+          bash scripts/test-publish-chrome.sh
+
+      - name: Authenticate to Google Cloud (Workload Identity Federation)
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CHROME_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Run publish-chrome.sh (${{ inputs.mode }})
+        env:
+          CHROME_WEBSTORE_PUBLISHER_ID: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID }}
+          CHROME_WEBSTORE_ITEM_HEADERMOD: ${{ vars.CHROME_WEBSTORE_ITEM_HEADERMOD }}
+          CHROME_WEBSTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          case "${{ inputs.mode }}" in
+            dry-run) bash publish-chrome.sh --dry-run ;;
+            upload)  bash publish-chrome.sh ;;
+            publish) bash publish-chrome.sh --publish ;;
+            *) echo "Unknown mode: ${{ inputs.mode }}" >&2; exit 2 ;;
+          esac
+
+      - name: Upload package artifact
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: headermod-chrome-package
+          path: dist/*-chrome.zip
+          if-no-files-found: ignore

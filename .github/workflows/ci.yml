@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check + tests
+        run: |
+          node scripts/check.mjs
+          bash scripts/test-publish-chrome.sh
+      - name: Build zips (chrome/firefox/edge)
+        run: |
+          VERSION=$(python3 -c "import json;print(json.load(open('chrome/manifest.json'))['version'])")
+          mkdir -p dist
+          for b in chrome firefox edge; do (cd $b && zip -r -X ../dist/headermod-$VERSION-$b.zip . -x '.*' >/dev/null); done
+          for z in dist/*.zip; do unzip -p $z manifest.json | grep -q "\"version\": \"$VERSION\""; done
+          cd dist && sha256sum *.zip > SHA256SUMS.txt && ls -l
+      - name: Upload zips (best effort)
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: headermod-zips
+          path: dist/
+          retention-days: 3
+          if-no-files-found: error
