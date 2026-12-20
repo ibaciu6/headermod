@@ -1,8 +1,9 @@
 {
   "name": "HeaderMod",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "manifest_version": 3,
   "description": "Modify request and response headers per profile, with URL and resource filters, tab lock, pause, and cloud backup.",
+  "homepage_url": "https://ibaciu6.github.io/headermod/",
   "background": {
     "service_worker": "background.js"
   },
