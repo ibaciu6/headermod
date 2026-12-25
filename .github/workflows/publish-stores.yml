@@ -1,6 +1,7 @@
 name: Publish to stores
 # Tag v* or manual. Chrome: keyless WIF (preferred over SA key secret).
 # Firefox/Edge: GitHub secrets. IDs are repo variables (not secrets).
+# Publishing via wepub (SHA-pinned); publish-*.sh scripts kept as fallback.
 on:
   push:
     tags: ['v*']
@@ -25,6 +26,8 @@ jobs:
       STORES: ${{ inputs.stores || 'chrome,firefox,edge' }}
     steps:
       - uses: actions/checkout@v7
+      - name: Set up wepub
+        uses: iorate/wepub/setup@6a2a3fc6ea011d5117ec7cb378811de3fddac2b5 # v1.1.3
       - name: Check, test, build, verify tag
         run: |
           node scripts/check.mjs && bash scripts/test-publish-chrome.sh
@@ -47,21 +50,21 @@ jobs:
       - name: Publish Chrome
         if: contains(env.STORES, 'chrome')
         env:
-          CHROME_WEBSTORE_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
-          CHROME_WEBSTORE_PUBLISHER_ID: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID }}
-          CHROME_WEBSTORE_ITEM_HEADERMOD: ${{ vars.CHROME_WEBSTORE_ITEM_HEADERMOD }}
-        run: bash publish-chrome.sh --publish
+          WEPUB_CHROME_ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+          WEPUB_CHROME_PUBLISHER_ID: ${{ vars.CHROME_WEBSTORE_PUBLISHER_ID }}
+          WEPUB_CHROME_ITEM_ID: ${{ vars.CHROME_WEBSTORE_ITEM_HEADERMOD }}
+        run: wepub chrome "dist/headermod-$VERSION-chrome.zip"
       - name: Publish Firefox
         if: contains(env.STORES, 'firefox')
         env:
-          MOZILLA_JWT_ISSUER: ${{ secrets.MOZILLA_JWT_ISSUER }}
-          MOZILLA_JWT_SECRET: ${{ secrets.MOZILLA_JWT_SECRET }}
-          AMO_SLUG: ${{ vars.AMO_SLUG_HEADERMOD }}
-        run: bash publish-firefox.sh "$AMO_SLUG" "dist/headermod-$VERSION-firefox.zip" "$VERSION"
+          WEPUB_FIREFOX_ADDON_ID: ${{ vars.AMO_SLUG_HEADERMOD }}
+          WEPUB_FIREFOX_API_KEY: ${{ secrets.MOZILLA_JWT_ISSUER }}
+          WEPUB_FIREFOX_API_SECRET: ${{ secrets.MOZILLA_JWT_SECRET }}
+        run: wepub firefox "dist/headermod-$VERSION-firefox.zip" --channel listed --release-notes "$VERSION"
       - name: Publish Edge
         if: contains(env.STORES, 'edge')
         env:
-          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
-          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
-          EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID_HEADERMOD }}
-        run: bash publish-edge.sh "$EDGE_PRODUCT_ID" "dist/headermod-$VERSION-edge.zip" "$VERSION"
+          WEPUB_EDGE_PRODUCT_ID: ${{ vars.EDGE_PRODUCT_ID_HEADERMOD }}
+          WEPUB_EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          WEPUB_EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: wepub edge "dist/headermod-$VERSION-edge.zip" --notes "$VERSION"
