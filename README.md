@@ -41,9 +41,9 @@ All other runtime files (`background.js`, popup, scripts, styles, images) are id
 ## Build the store packages
 
 ```bash
-cd chrome  && zip -r -X ../dist/headermod-1.0.2-chrome.zip  . -x '.*'
-cd edge    && zip -r -X ../dist/headermod-1.0.2-edge.zip    . -x '.*'
-cd firefox && zip -r -X ../dist/headermod-1.0.2-firefox.zip . -x '.*'
+cd chrome  && zip -r -X ../dist/headermod-1.0.3-chrome.zip  . -x '.*'
+cd edge    && zip -r -X ../dist/headermod-1.0.3-edge.zip    . -x '.*'
+cd firefox && zip -r -X ../dist/headermod-1.0.3-firefox.zip . -x '.*'
 ```
 
 ## Load unpacked for testing

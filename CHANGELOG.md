@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.0.3 — 2026-12-31
+
+- Version bump for the first real CI publish via wepub (Chrome, Firefox,
+  Edge) on the `v1.0.3` tag; no extension code changes.
 
 - Hardened `publish-chrome.sh` (Chrome Web Store API V2): true `--dry-run`
   (checks + package + `fetchStatus`, no upload) and `--status` modes,
